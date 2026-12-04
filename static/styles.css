@@ -158,3 +158,33 @@ dialog::backdrop{background:var(--backdrop)}
  table{min-width:0}
  tr.c td{background:#fff}
 }
+/* ---------- Giro a hospital (Fase 1): filtros, selector múltiple, captura por línea ---------- */
+.filters input[type=date]{width:auto;background:var(--card2)}
+.contador{color:var(--mut);font-size:13px;margin:0;padding:0 13px 9px}
+.p-urgente{background:var(--red-bg);color:var(--red)}.p-rutina{background:var(--gry-bg);color:var(--gry)}
+.f-anormal{background:var(--amb-bg);color:var(--amb)}
+.tag.calc{background:var(--blu-bg);color:var(--blu);font-size:11px;padding:2px 8px}
+dialog.ancho{width:min(860px,96vw);max-height:92vh;overflow-y:auto}
+.chips{display:flex;flex-wrap:wrap;gap:7px;margin:6px 0 10px}
+.chip{background:var(--card2);border:1px solid var(--line);color:var(--ink);border-radius:99px;padding:5px 12px;font-size:13px;cursor:pointer}
+.chip.on{background:var(--acc-soft);border-color:var(--acc);color:var(--acc);font-weight:700}
+.chip.predef{border-style:dashed}
+.chip button{background:none;border:0;color:inherit;cursor:pointer;font-size:14px;padding:0 0 0 4px}
+.sugerencias{border:1px solid var(--acc);background:var(--acc-soft);border-radius:12px;padding:11px 13px;margin:10px 0}
+.sugerencias .chips{margin:6px 0 0}
+.catalogo{border:1px solid var(--line);border-radius:12px;padding:6px 13px;max-height:340px;overflow-y:auto;margin:8px 0}
+.cat-area h4{margin:12px 0 5px;font-size:12.5px;text-transform:uppercase;letter-spacing:.6px;color:var(--mut)}
+.cat-it{display:flex;gap:8px;align-items:center;margin:4px 0;font-size:14px;cursor:pointer}
+.cat-it input{width:auto}
+.cat-pq{margin:5px 0}
+.cat-pq summary{cursor:pointer;list-style:none}
+.cat-pq summary label{display:inline-flex;gap:8px;align-items:center;cursor:pointer;margin:0}
+.cat-pq summary input{width:auto}
+.cat-els{margin:4px 0 8px 26px;display:grid;grid-template-columns:1fr 1fr;gap:0 14px}
+.alerta-roja{background:var(--red-bg);color:var(--red);border-radius:10px;padding:10px 13px}
+.alerta-ambar{background:var(--amb-bg);color:var(--amb);border-radius:10px;padding:10px 13px}
+.progreso{height:8px;background:var(--gry-bg);border-radius:99px;overflow:hidden;margin:8px 0 4px}
+.progreso div{height:100%;background:var(--teal);border-radius:99px;transition:width .3s}
+.grupo-tit{margin:16px 0 2px;color:var(--teal);font-size:14.5px}
+.row .b3{width:auto;padding:5px 9px;font-size:12px}
+@media(max-width:600px){.cat-els{grid-template-columns:1fr}}
