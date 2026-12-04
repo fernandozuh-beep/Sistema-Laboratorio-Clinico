@@ -39,6 +39,8 @@ def test_stats(client, admin):
     r = client.get("/api/stats", headers=admin)
     assert r.status_code == 200 and r.json()["total"] >= 16
     assert r.json()["criticas"] >= 2
+    # Tarjeta «Hoy»: órdenes con folio de hoy (la semilla crea varias hoy)
+    assert r.json()["hoy"] >= 1
 
 
 def test_crear_orden_segun_rol(client, recepcion, quimico):

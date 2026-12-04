@@ -565,7 +565,8 @@ def stats(db=Depends(get_db), u=Depends(sec.user)):
     for o in ordenes:
         est[logic.estado_orden(o)] = est.get(logic.estado_orden(o), 0) + 1
     crit = sum(1 for o in ordenes if not o.estado_final and logic.hay_critico_lineas(o.lineas))
-    return {"estados": est, "criticas": crit, "total": len(ordenes)}
+    hoy = sum(1 for o in ordenes if o.folio_fecha == logic.hoy_local())
+    return {"estados": est, "criticas": crit, "total": len(ordenes), "hoy": hoy}
 
 
 @app.get("/api/auditoria")

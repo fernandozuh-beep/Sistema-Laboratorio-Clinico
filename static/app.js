@@ -3,10 +3,14 @@ const $=s=>document.querySelector(s);
 const ESTADOS=['Pendiente','En proceso','Hecha','Entregada','Cancelada'];
 const EDOT={'Pendiente':'#94a3b8','En proceso':'#f59e0b','Hecha':'#3b82f6','Entregada':'#22c55e','Cancelada':'#64748b'};
 const AVC=['#0ea5a5','#6366f1','#f59e0b','#ec4899','#22c55e','#8b5cf6'];
-let T=sessionStorage.t,U=JSON.parse(sessionStorage.u||'null'),CAT=null,F='',O=[],ws,idle,wsOk=false,refInt=null,reTimer=null;
+let T=sessionStorage.t,U=JSON.parse(sessionStorage.u||'null'),CAT=null,F='',HOY=false,DIA_PREV='',O=[],ws,idle,wsOk=false,refInt=null,reTimer=null;
 let PG=1;const PER=25;
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const can=(...r)=>r.includes(U?.rol);
+/* Fecha de hoy (America/Mexico_City, igual que el folio y el filtro Día del servidor).
+   Se calcula en cada uso: si la página cruza medianoche, «Hoy» pasa al día nuevo solo. */
+const hoyISO=()=>new Intl.DateTimeFormat('en-CA',{timeZone:'America/Mexico_City',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
+function fechaLinea(){const fl=new Date().toLocaleDateString('es-MX',{timeZone:'America/Mexico_City',weekday:'long',day:'numeric',month:'long',year:'numeric'});$('#fechaLine').textContent='Hospital General · '+fl[0].toUpperCase()+fl.slice(1)}
 const norm=s=>String(s||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');
 const iniciales=n=>String(n||'?').trim().split(/\s+/).slice(0,2).map(w=>w[0]||'').join('').toUpperCase()||'?';
 const avColor=s=>{let h=0;for(const c of String(s||''))h=(h*31+c.charCodeAt(0))>>>0;return AVC[h%AVC.length]};
@@ -28,7 +32,7 @@ function bump(){clearTimeout(idle);idle=setTimeout(()=>{toast('Sesión cerrada p
 ['click','keydown'].forEach(e=>addEventListener(e,()=>T&&bump()));
 async function start(){if(!T)return;$('#login').hidden=true;$('#app').hidden=false;
  $('#whoName').textContent=U.nombre;$('#whoRol').textContent=rolLine(U);
- const fl=new Date().toLocaleDateString('es-MX',{weekday:'long',day:'numeric',month:'long',year:'numeric'});$('#fechaLine').textContent='Hospital General · '+fl[0].toUpperCase()+fl.slice(1);
+ fechaLinea();
  $('#audBtn').hidden=$('#usrBtn').hidden=!can('admin');$('#nuevo').hidden=!can('admin','medico','recepcion');bump();
  CAT=await api('/catalogo');
  const areas=[...new Set(Object.values(CAT.paquetes).map(p=>p.area))].sort();
@@ -46,12 +50,15 @@ function recibida(x){const d=new Date(x.creado),mins=Math.max(0,Math.round((Date
  const tarde=x.prioridad=='Urgente'&&!['Entregada','Cancelada'].includes(x.estado)&&mins>=120;
  return `${d.toLocaleDateString('es-MX',{day:'2-digit',month:'short'})} ${d.toLocaleTimeString('es-MX',{hour:'2-digit',minute:'2-digit'})}<br>${tarde?`<span class="tag p-urgente">⚠ ${rel}</span>`:`<span class="mut">${rel}</span>`}`}
 async function load(){if(!O.length)$('#tb').innerHTML='<tr><td colspan="7" class="empty">Cargando órdenes…</td></tr>';
+ if(HOY)$('#fDia').value=hoyISO(); /* «Hoy» siempre es el día en curso, también tras medianoche */
+ fechaLinea();
  try{const p=new URLSearchParams({q:$('#q').value,prioridad:$('#fPri').value,area:$('#fArea').value,dia:$('#fDia').value,hechas:$('#fHechas').value});
  if(F)p.set('estado',F);
  const [d,s]=await Promise.all([api('/ordenes?'+p),api('/stats')]);
  O=d.ordenes;
- $('#kpis').innerHTML=`<button class="kpi ${F?'':'on'}" data-f=""><span>Todas</span><b>${s.total}</b></button>`+ESTADOS.map(x=>`<button class="kpi ${F==x?'on':''}" data-f="${x}"><span>${x}</span><b>${s.estados[x]||0}</b></button>`).join('');
+ $('#kpis').innerHTML=`<button class="kpi ${F?'':'on'}" data-f=""><span>Todas</span><b>${s.total}</b></button>`+ESTADOS.filter(x=>x!='Cancelada').map(x=>`<button class="kpi ${F==x?'on':''}" data-f="${x}"><span>${x}</span><b>${s.estados[x]||0}</b></button>`).join('');
  document.querySelectorAll('[data-f]').forEach(b=>b.onclick=()=>{F=b.dataset.f;PG=1;load()});
+ const bh=$('#fHoy');bh.textContent=`Hoy · ${s.hoy??0}`;bh.classList.toggle('on',HOY);bh.setAttribute('aria-pressed',HOY);
  const vistaPrincipal=!$('#q').value&&!F&&!$('#fDia').value&&!$('#fHechas').value;
  $('#contador').innerHTML=`${O.length} ${O.length==1?'orden':'órdenes'}${d.entregadas?` · ${d.entregadas} entregada${d.entregadas>1?'s':''}`:''}`+
   (vistaPrincipal&&d.pendientes_anteriores?` · <b>${d.pendientes_anteriores} pendiente${d.pendientes_anteriores>1?'s':''} de días anteriores</b>`:'');
@@ -89,8 +96,10 @@ function render(){closeMenu();
  $('#tb').innerHTML=page.length?page.map(fila).join(''):'<tr><td colspan="7" class="empty">Ninguna orden coincide con los filtros.</td></tr>';
  $('#pgInfo').textContent=O.length?`Página ${PG} de ${pages} · ${O.length} ${O.length==1?'orden':'órdenes'}`:'Sin resultados';
  $('#pgPrev').disabled=PG<=1;$('#pgNext').disabled=PG>=pages}
-['fPri','fArea','fDia','fHechas'].forEach(i=>$('#'+i).onchange=()=>{PG=1;load()});
-$('#limpiar').onclick=()=>{$('#q').value='';$('#fPri').value='';$('#fArea').value='';$('#fDia').value='';$('#fHechas').value='';F='';PG=1;load()};
+['fPri','fArea','fHechas'].forEach(i=>$('#'+i).onchange=()=>{PG=1;load()});
+$('#fDia').onchange=()=>{HOY=$('#fDia').value===hoyISO();DIA_PREV='';PG=1;load()};
+$('#fHoy').onclick=()=>{if(!HOY){DIA_PREV=$('#fDia').value;HOY=true;$('#fDia').value=hoyISO()}else{HOY=false;$('#fDia').value=DIA_PREV;DIA_PREV=''}PG=1;load()};
+$('#limpiar').onclick=()=>{$('#q').value='';$('#fPri').value='';$('#fArea').value='';$('#fDia').value='';$('#fHechas').value='';F='';HOY=false;DIA_PREV='';PG=1;load()};
 $('#pgPrev').onclick=()=>{if(PG>1){PG--;render()}};
 $('#pgNext').onclick=()=>{PG++;render()};
 $('#q').oninput=()=>{clearTimeout(window.dq);window.dq=setTimeout(()=>{PG=1;load()},300)};
