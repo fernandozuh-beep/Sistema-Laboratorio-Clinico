@@ -3,11 +3,27 @@ from datetime import datetime, timezone
 from sqlalchemy import (create_engine, Column, Integer, String, DateTime, Date, Float,
                         JSON, Boolean, ForeignKey, Text, UniqueConstraint)
 from sqlalchemy.orm import sessionmaker, declarative_base, relationship
+from sqlalchemy.pool import NullPool
 
 # >>> CAMBIA TU_CONTRASEÑA (o define la variable de entorno DATABASE_URL)
 # En producción la cadena debe empezar con postgresql+psycopg2://
 URL = os.getenv("DATABASE_URL", "postgresql://postgres:ocac@localhost:5432/ocac_db")
-engine = create_engine(URL, pool_pre_ping=True)
+
+
+def crear_engine(url):
+    if url.startswith("postgresql"):
+        # Producción (Vercel serverless + pooler de Supabase en modo sesión):
+        # el pooler admite solo 15 clientes en total y cada instancia tibia
+        # de Vercel retenía su propio QueuePool (5+10), agotando los lugares
+        # (EMAXCONNSESSION, 2026-12-04). Con NullPool no se guarda ninguna
+        # conexión entre peticiones: se abre al usarla y se cierra al soltarla,
+        # que es la práctica estándar serverless con pooler externo.
+        return create_engine(url, poolclass=NullPool,
+                             connect_args={"connect_timeout": 10})
+    return create_engine(url, pool_pre_ping=True)  # SQLite local / pruebas
+
+
+engine = crear_engine(URL)
 SessionLocal = sessionmaker(bind=engine, autoflush=False)
 Base = declarative_base()
 now = lambda: datetime.now(timezone.utc)
