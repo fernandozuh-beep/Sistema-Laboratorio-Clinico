@@ -3,7 +3,7 @@ const $=s=>document.querySelector(s);
 const ESTADOS=['Pendiente','En proceso','Hecha','Entregada','Cancelada'];
 const EDOT={'Pendiente':'#94a3b8','En proceso':'#f59e0b','Hecha':'#3b82f6','Entregada':'#22c55e','Cancelada':'#64748b'};
 const AVC=['#0ea5a5','#6366f1','#f59e0b','#ec4899','#22c55e','#8b5cf6'];
-let T=sessionStorage.t,U=JSON.parse(sessionStorage.u||'null'),CAT=null,F='',O=[],AL=[],ws,idle,wsOk=false,refInt=null,reTimer=null,critPrev=null;
+let T=sessionStorage.t,U=JSON.parse(sessionStorage.u||'null'),CAT=null,F='',O=[],ws,idle,wsOk=false,refInt=null,reTimer=null;
 let PG=1;const PER=25;
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const can=(...r)=>r.includes(U?.rol);
@@ -12,7 +12,6 @@ const iniciales=n=>String(n||'?').trim().split(/\s+/).slice(0,2).map(w=>w[0]||''
 const avColor=s=>{let h=0;for(const c of String(s||''))h=(h*31+c.charCodeAt(0))>>>0;return AVC[h%AVC.length]};
 function edadDe(f){if(!f)return null;const n=new Date(f+'T00:00:00'),h=new Date();if(isNaN(n))return null;let a=h.getFullYear()-n.getFullYear();if(h.getMonth()<n.getMonth()||(h.getMonth()==n.getMonth()&&h.getDate()<n.getDate()))a--;return a>=0?a:null}
 function rolLine(u){if(!u)return '';switch(u.rol){case 'admin':return 'Administración del sistema';case 'medico':return 'Médico · '+(u.especialidad||'Medicina');case 'quimico':return 'Químico · Laboratorio clínico';case 'recepcion':return 'Recepción · Admisión';default:return u.rol||''}}
-function relCorta(iso){const mins=Math.max(0,Math.round((Date.now()-new Date(iso))/6e4));return mins<1?'ahora':mins<60?`hace ${mins} min`:mins<1440?`hace ${Math.floor(mins/60)} h`:`hace ${Math.floor(mins/1440)} d`}
 function toast(t,ok){const d=document.createElement('div');d.className='toast'+(ok?' ok':'');d.setAttribute('role',ok?'status':'alert');d.textContent=t;$('#toasts').append(d);setTimeout(()=>d.remove(),ok?3500:12000)}
 async function api(p,o={}){const r=await fetch('/api'+p,{...o,headers:{'Content-Type':'application/json',Authorization:'Bearer '+T}});
  if(r.status==401){logout();throw Error('Sesión expirada')}const d=await r.json().catch(()=>({}));
@@ -42,35 +41,22 @@ function conectar(){try{ws=new WebSocket(`${location.protocol=='https:'?'wss':'w
 function indAuto(){const i=$('#liveInd');if(i){i.className='live auto';$('#liveTxt').textContent='Actualización automática'}}
 function reintentar(){clearTimeout(reTimer);if(T)reTimer=setTimeout(conectar,10000)}
 function armRefresh(){clearInterval(refInt);refInt=setInterval(load,wsOk?30000:15000)}
-function critKeys(){const s=new Set();for(const x of AL)for(const l of x.lineas)if(l.flag==='crítico'&&l.estado=='Con resultado')s.add(x.folio+'|'+l.nombre);return s}
 function recibida(x){const d=new Date(x.creado),mins=Math.max(0,Math.round((Date.now()-d)/6e4));
  const rel=mins<1?'ahora':mins<60?`hace ${mins} min`:mins<1440?`hace ${Math.floor(mins/60)} h${mins%60?' '+mins%60+' min':''}`:`hace ${Math.floor(mins/1440)} d`;
  const tarde=x.prioridad=='Urgente'&&!['Entregada','Cancelada'].includes(x.estado)&&mins>=120;
  return `${d.toLocaleDateString('es-MX',{day:'2-digit',month:'short'})} ${d.toLocaleTimeString('es-MX',{hour:'2-digit',minute:'2-digit'})}<br>${tarde?`<span class="tag p-urgente">⚠ ${rel}</span>`:`<span class="mut">${rel}</span>`}`}
-async function load(){if(!O.length&&!AL.length)$('#tb').innerHTML='<tr><td colspan="7" class="empty">Cargando órdenes…</td></tr>';
+async function load(){if(!O.length)$('#tb').innerHTML='<tr><td colspan="7" class="empty">Cargando órdenes…</td></tr>';
  try{const p=new URLSearchParams({q:$('#q').value,prioridad:$('#fPri').value,area:$('#fArea').value,dia:$('#fDia').value,hechas:$('#fHechas').value});
- if(F&&F!='crit')p.set('estado',F);
- const [d,s,al]=await Promise.all([api('/ordenes?'+p),api('/stats'),api('/ordenes')]);
- O=F=='crit'?d.ordenes.filter(x=>x.critico&&!['Entregada','Cancelada'].includes(x.estado)):d.ordenes;
- AL=al.ordenes;
- const ah=critKeys();if(critPrev&&!wsOk){for(const key of ah){if(!critPrev.has(key)){const[fo,pa]=key.split('|'),ox=AL.find(x=>x.folio==fo);toast(`⚠ Nuevo valor crítico: ${pa} — ${ox?ox.paciente:''} (${fo})`);break}}}critPrev=ah;renderAlertas();
- $('#kpis').innerHTML=`<button class="kpi ${F?'':'on'}" data-f=""><span>Todas</span><b>${s.total}</b></button>`+ESTADOS.map(x=>`<button class="kpi ${F==x?'on':''}" data-f="${x}"><span>${x}</span><b>${s.estados[x]||0}</b></button>`).join('')+`<button class="kpi crit ${F=='crit'?'on':''}" data-f="crit"><span>🚨 Críticas abiertas</span><b>${s.criticas}</b></button>`;
+ if(F)p.set('estado',F);
+ const [d,s]=await Promise.all([api('/ordenes?'+p),api('/stats')]);
+ O=d.ordenes;
+ $('#kpis').innerHTML=`<button class="kpi ${F?'':'on'}" data-f=""><span>Todas</span><b>${s.total}</b></button>`+ESTADOS.map(x=>`<button class="kpi ${F==x?'on':''}" data-f="${x}"><span>${x}</span><b>${s.estados[x]||0}</b></button>`).join('');
  document.querySelectorAll('[data-f]').forEach(b=>b.onclick=()=>{F=b.dataset.f;PG=1;load()});
  const vistaPrincipal=!$('#q').value&&!F&&!$('#fDia').value&&!$('#fHechas').value;
  $('#contador').innerHTML=`${O.length} ${O.length==1?'orden':'órdenes'}${d.entregadas?` · ${d.entregadas} entregada${d.entregadas>1?'s':''}`:''}`+
   (vistaPrincipal&&d.pendientes_anteriores?` · <b>${d.pendientes_anteriores} pendiente${d.pendientes_anteriores>1?'s':''} de días anteriores</b>`:'');
  if(O.length)render();else{$('#tb').innerHTML='<tr><td colspan="7" class="empty">No hay órdenes con este filtro. Crea una con “Nueva orden” o limpia los filtros.</td></tr>';$('#pgInfo').textContent='Sin resultados';$('#pgPrev').disabled=$('#pgNext').disabled=true}
  }catch(e){if(!O.length)$('#tb').innerHTML='<tr><td colspan="7" class="empty">No se pudieron cargar las órdenes. <button class="btn sm sec" onclick="load()">Reintentar</button></td></tr>';toast('No se pudieron cargar las órdenes: '+e.message)}}
-function renderAlertas(){const list=[];
- for(const x of AL)for(const l of x.lineas)if(l.flag==='crítico'&&l.estado=='Con resultado')list.push({x,l,ac:(x.acuses||{})[l.nombre]});
- const el=$('#alertList');if(!el)return;
- if(!list.length){el.innerHTML='<div class="okbox">✓ Sin alertas. El panel se actualiza en tiempo real cuando un analizador reporta un valor crítico.</div>';return}
- el.innerHTML=list.map(({x,l,ac})=>{const cab=`<b>${esc(l.nombre)}</b> <span class="v">${l.operador||''}${l.valor??l.valor_txt??''} ${esc(l.unidad||'')}</span><small>${esc(x.paciente)} · ${esc(x.folio)} · ${relCorta(x.creado)}${x.solicitante?' · '+esc(x.solicitante):''}</small>`;
-  return ac?`<div class="alert acked">${cab}<div class="ackbox">✓ Acusado por ${esc(ac.por)} · ${horaAcuse(ac.cuando)}</div></div>`
-  :`<div class="alert">${cab}${can('admin','medico','quimico')?`<button class="ack" data-p="${esc(l.nombre)}" onclick="acusar(${x.id},this)">✓ Acusar recibo</button>`:''}<button class="go" onclick="atender(${x.id})">Atender ahora →</button></div>`}).join('')}
-function horaAcuse(iso){if(!iso)return'';const d=new Date(iso),hm=d.toLocaleTimeString('es-MX',{hour:'2-digit',minute:'2-digit'});return (d.toDateString()==new Date().toDateString()?'hoy ':d.toLocaleDateString('es-MX',{day:'2-digit',month:'short'})+' ')+hm}
-async function acusar(id,btn){try{await api(`/ordenes/${id}/acuse`,{method:'POST',body:JSON.stringify({parametro:btn.dataset.p})});toast('✓ Acuse registrado: '+btn.dataset.p,true);load()}catch(e){toast(e.message)}}
-function atender(id){if(!O.find(o=>o.id==id)){const x=AL.find(o=>o.id==id);if(x)O.unshift(x)}res(id)}
 function fila(x){const ed=edadDe(x.fecha_nac),bloqueada=['Entregada','Cancelada'].includes(x.estado);
  const resumen=x.analisis_resumen.slice(0,2).join(', ')+(x.analisis_resumen.length>2?` +${x.analisis_resumen.length-2}`:'');
  return `<tr class="${x.critico&&!bloqueada?'c':''}"><td><div class="who"><span class="av2" style="background:${avColor(x.paciente)}">${esc(iniciales(x.paciente))}</span><span class="pac"><b>${esc(x.paciente)}</b><small>${esc(x.expediente)}${ed!=null?' · '+ed+' años':''}${x.orden_original?' · corrección de '+esc(x.orden_original):''}</small></span></div></td>
@@ -115,7 +101,7 @@ function del(id){const x=O.find(o=>o.id==id);if(!x)return;
  <div class="foot"><button class="btn sec" onclick="cerrar()">Cancelar</button><button class="btn red" id="delOk">Eliminar</button></div>`;
  $('#delOk').onclick=()=>act(()=>api('/ordenes/'+id,{method:'DELETE'}),'Orden eliminada');
  $('#dlg').showModal()}
-function cancelarDlg(id){const x=O.find(o=>o.id==id)||AL.find(o=>o.id==id);if(!x)return;
+function cancelarDlg(id){const x=O.find(o=>o.id==id);if(!x)return;
  $('#dlg').innerHTML=`<h2 style="margin:0">Cancelar orden ${esc(x.folio)}</h2>
  <p>La orden quedará <b>Cancelada</b> y su folio <b>${esc(x.folio)}</b> no se reutilizará.</p>
  <label for="c_m">Motivo de cancelación *</label><textarea id="c_m" rows="2" placeholder="Ej. Orden duplicada, paciente dado de alta…"></textarea>
@@ -123,7 +109,7 @@ function cancelarDlg(id){const x=O.find(o=>o.id==id)||AL.find(o=>o.id==id);if(!x
  $('#cOk').onclick=()=>{const m=$('#c_m').value.trim();if(m.length<3)return toast('Escribe el motivo de cancelación');
   act(()=>api(`/ordenes/${id}/cancelar`,{method:'POST',body:JSON.stringify({motivo:m})}),'Orden cancelada')};
  $('#dlg').showModal()}
-function confirmarEntrega(id){const x=O.find(o=>o.id==id)||AL.find(o=>o.id==id);if(!x)return;
+function confirmarEntrega(id){const x=O.find(o=>o.id==id);if(!x)return;
  const ninguna=x.lineas.length&&x.lineas.every(l=>l.estado=='No realizada');
  $('#dlg').innerHTML=`<h2 style="margin:0">Entregar orden ${esc(x.folio)}</h2>
  ${ninguna?'<p class="alerta-roja"><b>Ningún análisis de esta orden se realizó.</b> El documento de resultados lo indicará con los motivos registrados.</p>':''}
@@ -141,7 +127,7 @@ function elementosDe(c){ // [{clave,serie}] expandidos de paquete/predefinido/an
   else if(CAT.paquetes[k])CAT.paquetes[k].elementos.forEach(e=>rec(e.clave,e.serie));
   else if(CAT.analitos[k])out.push({clave:k,serie:serie||null})};
  rec(c,null);return out}
-function formOrden(id,opts={}){const orig=opts.correccionDe?O.find(o=>o.id==opts.correccionDe)||AL.find(o=>o.id==opts.correccionDe):null;
+function formOrden(id,opts={}){const orig=opts.correccionDe?O.find(o=>o.id==opts.correccionDe):null;
  const x=id?O.find(o=>o.id==id):orig?{expediente:orig.expediente,paciente:orig.paciente,sexo:orig.sexo,fecha_nac:orig.fecha_nac,nss:orig.nss,solicitante:orig.solicitante,diagnostico:orig.diagnostico,sintomas:orig.sintomas,prioridad:'Urgente',observaciones:''}
  :{sexo:'M',prioridad:'Rutina',solicitante:can('medico')?U.nombre:'',sintomas:[],diagnostico:'',observaciones:''};
  const sel=new Map(); // clave -> {excluidos:Set('clave|serie'), grupo}
@@ -267,7 +253,7 @@ function refTexto(l){if(l.ref_min==null&&l.ref_max==null)return'';
 function critTexto(l){const p=[];if(l.crit_bajo!=null)p.push('&lt; '+l.crit_bajo);if(l.crit_alto!=null)p.push('&gt; '+l.crit_alto);
  return p.length?`<br><span class="mut">Crítico: ${p.join(' o ')}</span>`:''}
 function flagTag(l){return l.flag?`<span class="tag f-${l.flag}">${l.flag.toUpperCase()}</span>`:''}
-async function res(id){let x=O.find(o=>o.id==id)||AL.find(o=>o.id==id);if(!x)return;
+async function res(id){let x=O.find(o=>o.id==id);if(!x)return;
  const bloqueada=['Entregada','Cancelada'].includes(x.estado),edit=can('admin','quimico')&&!bloqueada;
  const tg=x.lineas.find(l=>l.clave=='trigliceridos'&&l.estado=='Con resultado');
  const grupos=[];x.lineas.forEach(l=>{const g=l.grupo||l.nombre;if(!grupos.includes(g))grupos.push(g)});
@@ -324,10 +310,10 @@ async function res(id){let x=O.find(o=>o.id==id)||AL.find(o=>o.id==id);if(!x)ret
    const l=x.lineas.find(y=>y.nombre==k),last=s[s.length-1];
    return `<div style="margin-top:10px"><b>${esc(k)}</b> <span class="mut">${s.length} resultados · ${esc(l?.unidad||'')}</span><br><span class="mut">Último: <b>${last.valor} ${esc(l?.unidad||'')}</b> · ${new Date(last.fecha).toLocaleDateString('es-MX')}</span>${spark(s,l)}</div>`}).join('');
   if(t)$('#hist').innerHTML=`<h3 style="margin:16px 0 0">Tendencia del paciente</h3>${t}`}catch(e){}}
-async function refrescarOrden(id){const d=await api('/ordenes?q='+encodeURIComponent((O.find(o=>o.id==id)||AL.find(o=>o.id==id)||{}).folio||''));
+async function refrescarOrden(id){const d=await api('/ordenes?q='+encodeURIComponent((O.find(o=>o.id==id)||{}).folio||''));
  const nueva=d.ordenes.find(o=>o.id==id);if(!nueva)return;
  const i=O.findIndex(o=>o.id==id);if(i>=0)O[i]=nueva;else O.unshift(nueva);res(id)}
-function noRealizadaDlg(ordenId,lineaId){const x=O.find(o=>o.id==ordenId)||AL.find(o=>o.id==ordenId);
+function noRealizadaDlg(ordenId,lineaId){const x=O.find(o=>o.id==ordenId);
  const l=x?.lineas.find(y=>y.id==lineaId);if(!l)return;
  $('#dlg').innerHTML=`<h2 style="margin:0">Análisis no realizado</h2>
  <p><b>${esc(l.nombre)}</b> · ${esc(x.folio)}<br><span class="mut">El motivo queda registrado en la bitácora y en el documento de resultados.</span></p>
