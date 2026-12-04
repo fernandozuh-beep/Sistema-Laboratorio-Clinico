@@ -506,22 +506,22 @@ function pintarRegCharts(s,d){const cont=$('#regCharts');
  if(!s){cont.innerHTML='';return}
  const max=Math.max(1,...s.barras.map(b=>b.total)),muchas=s.barras.length>12;
  const lineas=[0,.25,.5,.75,1].map(fr=>`<div class="gridline" style="bottom:${fr*150}px"><span>${Math.round(max*fr)}</span></div>`).join('');
+ const ORDEN_SEG=['Entregada','Hecha','En proceso','Pendiente','Cancelada'];
  const cols=s.barras.map(b=>{const h=b.total?Math.max(3,Math.round(150*b.total/max)):0;
-  const seg=(n,cl)=>n?`<div class="${cl}" style="height:${100*n/b.total}%"></div>`:'';
+  const seg=e=>{const n=b.estados[e]||0;
+   return n?`<div style="height:${100*n/b.total}%;background:${ECOLOR[e]}" title="${e}: ${n}"></div>`:''};
   return `<div class="col ${b.futuro?'futuro':''}"><span class="tot">${b.futuro&&!b.total?'·':b.total}</span>
-   <div class="pila" style="height:${h}px">${seg(b.entregadas,'seg-e')}${seg(b.por_entregar,'seg-p')}${seg(b.canceladas,'seg-c')}</div></div>`}).join('');
+   <div class="pila" style="height:${h}px">${ORDEN_SEG.map(seg).join('')}</div></div>`}).join('');
  const eje=s.barras.map((b,i)=>`<div class="${b.es_actual?'eshoy':''}">${muchas&&i%3?'<b style="visibility:hidden">00</b>':`<b>${esc(b.etiqueta)}</b>`}${b.sub?'<br>'+esc(b.sub):''}</div>`).join('');
  const C=2*Math.PI*62;let off=0;
  const arcos=s.por_estado.map(e=>{const len=C*e.pct/100;
   const arc=`<circle cx="74" cy="74" r="62" fill="none" stroke="${ECOLOR[e.estado]}" stroke-width="19" stroke-dasharray="${len} ${C-len}" stroke-dashoffset="${-off}"><title>${e.estado}: ${e.ordenes}</title></circle>`;
   off+=len;return arc}).join('');
  cont.innerHTML=`<div class="grid2">
- <div class="card"><div class="card-tit"><h2>${esc(s.barras_titulo)}</h2><span class="mut">entregadas vs. por entregar</span></div>
+ <div class="card"><div class="card-tit"><h2>${esc(s.barras_titulo)}</h2><span class="mut">por estado</span></div>
   <div class="chart"><div class="barras ${muchas?'muchas':''}">${lineas}${cols}</div>
   <div class="eje ${muchas?'muchas':''}">${eje}</div></div>
-  <div class="leyenda"><span><i style="background:var(--teal)"></i>Entregadas</span>
-  <span><i style="background:var(--acc2)"></i>Por entregar</span>
-  <span><i style="background:var(--red-solid)"></i>Canceladas</span></div></div>
+  <div class="leyenda">${['Pendiente','En proceso','Hecha','Entregada','Cancelada'].map(e=>`<span><i style="background:${ECOLOR[e]}"></i>${e}</span>`).join('')}</div></div>
  <div class="card"><div class="card-tit"><h2>Análisis más solicitados</h2><span class="mut">estudios en el periodo</span></div>
   <div style="padding:4px 0 12px">${hbarHtml(s.top_analisis.map(a=>({nombre:a.nombre,valor:a.estudios,pct:a.pct})))}</div></div></div>
  <div class="grid3">

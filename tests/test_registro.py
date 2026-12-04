@@ -72,6 +72,15 @@ def test_stats_y_exportar_solo_admin(client, admin, medico, quimico, recepcion):
     assert sum(b["total"] for b in d["barras"]) == \
         client.get("/api/registro", params={"periodo": "semana"},
                    headers=admin).json()["resumen"]["ordenes"]
+    # Cada barra se segmenta por estado: el desglose suma el total de la barra
+    # y, acumulado en el periodo, cuadra con la dona «Por estado»
+    for b in d["barras"]:
+        assert set(b["estados"]) == set(logic.ESTADOS)
+        assert sum(b["estados"].values()) == b["total"]
+    por_estado = {e["estado"]: e["ordenes"] for e in d["por_estado"]}
+    for estado in logic.ESTADOS:
+        assert sum(b["estados"][estado] for b in d["barras"]) == \
+            por_estado.get(estado, 0)
     r = client.get("/api/registro/exportar", params={"periodo": "ano"}, headers=admin)
     assert r.status_code == 200
     assert r.text.startswith("\ufeffFolio,Fecha,Hora,Paciente")
