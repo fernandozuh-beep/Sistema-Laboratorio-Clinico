@@ -13,6 +13,7 @@ body{margin:0;font:16px/1.45 "Atkinson Hyperlegible",system-ui,sans-serif;backgr
 button,input,select,textarea{font:inherit;color:inherit}:focus-visible{outline:3px solid #f2a900;outline-offset:2px}
 .btn{border:1px solid var(--acc);background:var(--acc);color:#fff;border-radius:10px;padding:9px 15px;cursor:pointer;font-weight:600}
 .btn.sec{background:var(--card);color:var(--acc);border-color:var(--line)}
+.btn.sec.on{background:var(--acc);color:#fff;border-color:var(--acc)}
 .btn.red{background:var(--red-solid);border-color:var(--red-solid);color:#fff}
 .btn.sm{padding:5px 11px;font-size:14px;border-radius:8px}
 .btn[disabled]{opacity:.55;cursor:wait}
