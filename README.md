@@ -8,14 +8,14 @@ Sistema web para gestionar las órdenes de un laboratorio clínico hospitalario:
 
 ![Pantalla de inicio de sesión](readme-login.png?v=2)
 
-![Panel de órdenes con alertas críticas](readme-panel.png?v=2)
+![Panel de órdenes](readme-panel.png?v=2)
 
 ## Qué hace
 
 - **Órdenes multilínea por estados y prioridades:** cada orden lleva varios análisis (paquetes y elementos) y su estado se calcula desde las líneas: Pendiente → En proceso → Hecha → Entregada (o Cancelada), con prioridades Urgente / Rutina y folio diario automático `DDMMAAAA-NNNNN`.
 - **Catálogo hospitalario y rangos por sexo/edad:** BHC completa, químicas, perfiles, gasometría arterial, EGO de 23 elementos, cultivos, paneles y paquetes de un clic (Prequirúrgico, Sepsis, Dolor torácico…), con rangos de referencia y valores críticos según sexo y edad exacta, analitos calculados con cascada «No calculada», líneas «no realizada» con motivo obligatorio y órdenes de corrección sobre órdenes entregadas.
 - **Resultados con banderas clínicas:** cada parámetro se evalúa contra su rango de referencia y sus valores críticos (delta-check incluido contra resultados previos del paciente, con gráfica de tendencia).
-- **Alertas críticas en tiempo real:** cuando un analizador o una captura produce un valor crítico, el panel de alertas y las notificaciones WebSocket avisan al instante.
+- **Alertas críticas en tiempo real:** cuando un analizador o una captura produce un valor crítico, una notificación WebSocket avisa al instante y el resultado queda resaltado en la orden y en el PDF.
 - **Interoperabilidad:** recepción de resultados desde analizadores por **HL7 v2** (ORU^R01), exportación de resultados en **FHIR R4** y reporte imprimible en **PDF**.
 - **Roles y bitácora:** usuarios con rol administrador, médico, químico o recepción (el médico ve su especialidad en la barra superior), bloqueo tras intentos fallidos de acceso y bitácora de auditoría de cada acción.
 - **Interfaz cuidada:** modo oscuro, diseño adaptable a pantallas chicas y estilos de impresión para el reporte en papel.
