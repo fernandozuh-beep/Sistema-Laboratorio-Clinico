@@ -27,7 +27,8 @@ function logout(){sessionStorage.clear();location.reload()}$('#out').onclick=log
 function temaIcon(){const b=$('#themeBtn');if(b)b.textContent=document.documentElement.dataset.theme=='dark'?'☀️':'🌙'}
 $('#themeBtn').onclick=()=>{const h=document.documentElement,t=h.dataset.theme=='dark'?'light':'dark';h.dataset.theme=t;try{localStorage.setItem('ocac-theme',t)}catch(e){}temaIcon()};
 temaIcon();
-$('#navOrd').onclick=()=>{document.querySelectorAll('.nav-it').forEach(n=>n.classList.remove('on'));$('#navOrd').classList.add('on');scrollTo({top:0,behavior:'smooth'})};
+$('#navOrd').onclick=()=>verVista('ordenes');
+$('#navReg').onclick=()=>verVista('registro');
 function bump(){clearTimeout(idle);idle=setTimeout(()=>{toast('Sesión cerrada por inactividad');setTimeout(logout,1500)},15*60e3)}
 ['click','keydown'].forEach(e=>addEventListener(e,()=>T&&bump()));
 async function start(){if(!T)return;$('#login').hidden=true;$('#app').hidden=false;
@@ -41,10 +42,10 @@ async function start(){if(!T)return;$('#login').hidden=true;$('#app').hidden=fal
 function conectar(){try{ws=new WebSocket(`${location.protocol=='https:'?'wss':'ws'}://${location.host}/ws/alertas?token=${T}`)}catch(e){wsOk=false;indAuto();armRefresh();reintentar();return}
  ws.onopen=()=>{wsOk=true;$('#liveInd').className='live';$('#liveTxt').textContent='En vivo';armRefresh()};
  ws.onclose=ws.onerror=()=>{wsOk=false;indAuto();armRefresh();reintentar()};
- ws.onmessage=e=>{const a=JSON.parse(e.data);toast(`⚠ ${a.mensaje} — ${a.paciente} (${a.folio})`);load()}}
+ ws.onmessage=e=>{const a=JSON.parse(e.data);toast(`⚠ ${a.mensaje} — ${a.paciente} (${a.folio})`);refrescarVista()}}
 function indAuto(){const i=$('#liveInd');if(i){i.className='live auto';$('#liveTxt').textContent='Actualización automática'}}
 function reintentar(){clearTimeout(reTimer);if(T)reTimer=setTimeout(conectar,10000)}
-function armRefresh(){clearInterval(refInt);refInt=setInterval(load,wsOk?30000:15000)}
+function armRefresh(){clearInterval(refInt);refInt=setInterval(refrescarVista,wsOk?30000:15000)}
 function recibida(x){const d=new Date(x.creado),mins=Math.max(0,Math.round((Date.now()-d)/6e4));
  const rel=mins<1?'ahora':mins<60?`hace ${mins} min`:mins<1440?`hace ${Math.floor(mins/60)} h${mins%60?' '+mins%60+' min':''}`:`hace ${Math.floor(mins/1440)} d`;
  const tarde=x.prioridad=='Urgente'&&!['Entregada','Cancelada'].includes(x.estado)&&mins>=120;
@@ -104,7 +105,7 @@ $('#pgPrev').onclick=()=>{if(PG>1){PG--;render()}};
 $('#pgNext').onclick=()=>{PG++;render()};
 $('#q').oninput=()=>{clearTimeout(window.dq);window.dq=setTimeout(()=>{PG=1;load()},300)};
 function cerrar(){$('#dlg').close()}
-async function act(fn,msg){if(act.busy)return;act.busy=true;try{await fn();toast(msg,1);cerrar();load()}catch(e){toast(e.message)}finally{act.busy=false}}
+async function act(fn,msg){if(act.busy)return;act.busy=true;try{await fn();toast(msg,1);cerrar();refrescarVista()}catch(e){toast(e.message)}finally{act.busy=false}}
 function del(id){const x=O.find(o=>o.id==id);if(!x)return;
  $('#dlg').innerHTML=`<h2 style="margin:0">Eliminar orden</h2><p>¿Eliminar la orden <b>${esc(x.folio)}</b> de ${esc(x.paciente)}?<br><span class="mut">Quedará registrada en la bitácora y su folio no se reutiliza.</span></p>
  <div class="foot"><button class="btn sec" onclick="cerrar()">Cancelar</button><button class="btn red" id="delOk">Eliminar</button></div>`;
@@ -307,10 +308,10 @@ async function res(id){let x=O.find(o=>o.id==id);if(!x)return;
   if(!items.length)return toast('No hay cambios que guardar');
   const guardar=async(conf)=>{await api(`/ordenes/${id}/resultados`,{method:'PUT',
    body:JSON.stringify({lineas:items.map(i=>({...i,confirmado:!!conf}))})})};
-  try{await guardar(false);toast('Resultados guardados',1);await refrescarOrden(id);load()}
+  try{await guardar(false);toast('Resultados guardados',1);await refrescarOrden(id);refrescarVista()}
   catch(e){if(e.detail&&e.detail.codigo=='confirmar'){
     if(confirm(e.detail.mensaje+':\n'+e.detail.lineas.map(l=>`${l.nombre} = ${l.valor}`).join('\n')+'\n¿Guardar de todos modos?')){
-     try{await guardar(true);toast('Resultados guardados',1);await refrescarOrden(id);load()}catch(e2){toast(e2.message)}}
+     try{await guardar(true);toast('Resultados guardados',1);await refrescarOrden(id);refrescarVista()}catch(e2){toast(e2.message)}}
    }else toast(e.message)}};
  if($('#se'))$('#se').onclick=()=>confirmarEntrega(id);
  if(!$('#dlg').open)$('#dlg').showModal();
@@ -332,7 +333,7 @@ function noRealizadaDlg(ordenId,lineaId){const x=O.find(o=>o.id==ordenId);
  $('#nrOk').onclick=async()=>{const motivo=$('#nr_m').value,texto=$('#nr_t').value.trim();
   if(motivo=='Otro'&&texto.length<3)return toast('El motivo «Otro» exige un texto que lo explique');
   try{await api(`/ordenes/${ordenId}/lineas/${lineaId}/no-realizada`,{method:'POST',body:JSON.stringify({motivo,motivo_texto:texto})});
-   toast('Análisis marcado como no realizado',1);await refrescarOrden(ordenId);load()}catch(e){toast(e.message)}};
+   toast('Análisis marcado como no realizado',1);await refrescarOrden(ordenId);refrescarVista()}catch(e){toast(e.message)}};
  if(!$('#dlg').open)$('#dlg').showModal()}
 $('#perfilBtn').onclick=()=>{
  $('#dlg').className='';
@@ -345,8 +346,7 @@ $('#perfilBtn').onclick=()=>{
  <p class="mut">Los cambios de tu cuenta los realiza el administrador.</p>
  <div class="foot"><button class="btn sec" onclick="cerrar()">Cerrar</button></div>`;
  $('#dlg').showModal()};
-$('#audBtn').onclick=async()=>{const a=await api('/auditoria');$('#dlg').className='';
- $('#dlg').innerHTML=`<h2 style="margin:0">Bitácora de auditoría</h2><div style="max-height:60vh;overflow:auto"><table style="min-width:0">${a.map(r=>`<tr><td class="mut">${new Date(r.fecha).toLocaleString('es-MX')}</td><td>${esc(r.usuario)}</td><td>${esc(r.accion)} ${esc(r.folio||'')}</td></tr>`).join('')}</table></div><div class="foot"><button class="btn sec" onclick="cerrar()">Cerrar</button></div>`;$('#dlg').showModal()};
+$('#audBtn').onclick=()=>verVista('bitacora');
 const nav=performance.getEntriesByType('navigation')[0];
 if(nav&&nav.type==='back_forward'&&sessionStorage.t){sessionStorage.clear();T=null;U=null}
 addEventListener('pageshow',e=>{if(e.persisted&&T)logout()});
@@ -365,3 +365,242 @@ function uform(id){const x=id?UL.find(u=>u.id==id):{rol:'medico',activo:true,esp
  $('#dlg').innerHTML=`<h2 style="margin:0">${id?'Editar usuario':'Nuevo usuario'}</h2><label>Usuario (minúsculas, sin espacios)</label><input id="u_u" value="${esc(x.username||'')}" ${id?'readonly':''}><label>Nombre completo</label><input id="u_n" value="${esc(x.nombre||'')}"><label>Rol</label><select id="u_r">${['medico','quimico','recepcion','admin'].map(r=>`<option ${x.rol==r?'selected':''}>${r}</option>`).join('')}</select><label>Especialidad</label><input id="u_e" value="${esc(x.especialidad||'')}" placeholder="Ej. Medicina interna (solo aplica a médicos)"><label>${id?'Nueva contraseña (vacío = no cambiar)':'Contraseña (mínimo 8 caracteres)'}</label><input id="u_p" type="password" autocomplete="new-password"><div class="foot"><button class="btn sec" onclick="users()">Volver</button>${id?`<button class="btn sec" id="u_a">${x.activo?'Desactivar':'Activar'}</button>`:''}<button class="btn" id="u_s">Guardar usuario</button></div>`;
  if(id)$('#u_a').onclick=async()=>{try{await api(`/usuarios/${id}/activo`,{method:'POST',body:'{}'});toast('Cuenta actualizada',1);users()}catch(e){toast(e.message)}};
  $('#u_s').onclick=async()=>{try{await api(id?'/usuarios/'+id:'/usuarios',{method:id?'PUT':'POST',body:JSON.stringify({username:$('#u_u').value.trim(),nombre:$('#u_n').value.trim(),rol:$('#u_r').value,especialidad:$('#u_e').value.trim(),password:$('#u_p').value})});toast('Usuario guardado',1);users()}catch(e){toast(e.message)}}}
+
+/* ---------- Vistas: Órdenes / Registro / Bitácora ---------- */
+let VISTA='ordenes';
+const REG={periodo:'semana',fecha:null,estado:'',prioridad:'',area:'',medico:'',q:'',abiertos:new Set(),datos:null,stats:null,montado:false,seq:0};
+const BIT={periodo:'semana',fecha:null,usuario:'',accion:'',q:'',abiertos:new Set(),datos:null,montado:false,seq:0};
+const EDOT2={'Pendiente':'d-pendiente','En proceso':'d-proceso','Hecha':'d-hecha','Entregada':'d-entregada','Cancelada':'d-cancelada'};
+const ECOLOR={'Pendiente':'#94a3b8','En proceso':'#f59e0b','Hecha':'#2563eb','Entregada':'#0e7c86','Cancelada':'#dc2626'};
+function verVista(v){VISTA=v;
+ document.querySelectorAll('#side .nav-it').forEach(n=>n.classList.remove('on'));
+ ({ordenes:$('#navOrd'),registro:$('#navReg'),bitacora:$('#audBtn')}[v]).classList.add('on');
+ $('#vistaOrdenes').hidden=v!='ordenes';$('#vistaRegistro').hidden=v!='registro';$('#vistaBitacora').hidden=v!='bitacora';
+ $('#tituloVista').textContent={ordenes:'Órdenes de laboratorio',registro:'Registro de órdenes',bitacora:'Bitácora de auditoría'}[v];
+ $('#q').hidden=$('#nuevo').hidden=v!='ordenes';
+ $('#btnExportar').hidden=!(v=='registro'&&can('admin'));
+ scrollTo({top:0});fechaLinea();
+ if(v=='ordenes')load();else if(v=='registro')cargarRegistro();else cargarBitacora()}
+function refrescarVista(){if(VISTA=='registro')cargarRegistro(true);else if(VISTA=='bitacora')cargarBitacora(true);else load()}
+function periodoHtml(pref){return `<div class="periodo">
+ <div class="seg" role="tablist" aria-label="Periodo">${[['dia','Día'],['semana','Semana'],['mes','Mes'],['ano','Año']].map(([v,t])=>`<button data-per="${v}" role="tab">${t}</button>`).join('')}</div>
+ <div class="pnav"><button class="flecha" data-nav="-1" title="Periodo anterior" aria-label="Periodo anterior">‹</button>
+ <span class="plabel" id="${pref}Etiqueta"></span>
+ <button class="flecha" data-nav="1" title="Periodo siguiente" aria-label="Periodo siguiente">›</button></div>
+ <div class="sp"></div><button class="btn sm sec" data-hoy>Ir a hoy</button></div>`}
+function moverFecha(state,dir){const f=new Date((state.fecha||hoyISO())+'T12:00:00');
+ if(state.periodo=='dia')f.setDate(f.getDate()+dir);
+ else if(state.periodo=='semana')f.setDate(f.getDate()+7*dir);
+ else if(state.periodo=='mes'){f.setDate(1);f.setMonth(f.getMonth()+dir)}
+ else f.setFullYear(f.getFullYear()+dir);
+ state.fecha=f.toISOString().slice(0,10)}
+function wirePeriodo(cont,state,cargar){
+ cont.querySelectorAll('[data-per]').forEach(b=>b.onclick=()=>{state.periodo=b.dataset.per;cargar()});
+ cont.querySelectorAll('[data-nav]').forEach(b=>b.onclick=()=>{moverFecha(state,+b.dataset.nav);cargar()});
+ cont.querySelector('[data-hoy]').onclick=()=>{state.fecha=null;cargar()}}
+function pintarPeriodo(cont,state,datos,pref){
+ cont.querySelectorAll('[data-per]').forEach(b=>{b.classList.toggle('on',b.dataset.per==state.periodo);b.setAttribute('aria-selected',b.dataset.per==state.periodo)});
+ $('#'+pref+'Etiqueta').textContent=datos.etiqueta;
+ cont.querySelector('[data-nav="1"]').disabled=datos.hasta>=hoyISO()}
+function kpiCard(titulo,valor,small){return `<div class="kpi"><span>${titulo}</span><b>${valor}</b><small>${small}</small></div>`}
+function grupoHtml(state,g,sub,filasHtml,chipHoy){
+ const abierto=state.abiertos.has(g.clave);
+ return `<section class="grupo"><button class="g-head" aria-expanded="${abierto}" data-grupo="${esc(g.clave)}">
+  <span class="chev">${abierto?'▾':'▸'}</span><span class="g-fecha">${esc(g.etiqueta)}</span>${chipHoy&&g.es_actual?'<span class="hoy-chip">Hoy</span>':''}
+  <span class="g-sub">${sub}</span><span class="sp"></span>
+  ${g.pct_entregadas!=null?`<span class="g-prog"><span class="g-bar"><div style="width:${g.pct_entregadas}%"></div></span>${g.pct_entregadas}% entregadas</span>`:''}
+ </button>${abierto?filasHtml:''}</section>`}
+function truncadoHtml(g){return g.truncado?`<p class="contador" style="padding:10px 13px">Mostrando las primeras ${g.filas.length} de ${g.total_filas} — usa los filtros para acotar.</p>`:''}
+async function abrirOrdenFolio(folio){try{const d=await api('/ordenes?q='+encodeURIComponent(folio));
+ const x=d.ordenes.find(o=>o.folio==folio);if(!x)return toast('Orden no encontrada');
+ const i=O.findIndex(o=>o.id==x.id);if(i>=0)O[i]=x;else O.unshift(x);res(x.id)}catch(e){toast(e.message)}}
+function wireGrupos(cont,state,recargarGrupo){
+ cont.querySelectorAll('[data-grupo]').forEach(b=>b.onclick=async()=>{
+  const clave=b.dataset.grupo;
+  if(state.abiertos.has(clave)){state.abiertos.delete(clave);recargarGrupo();return}
+  state.abiertos.add(clave);
+  const g=state.datos.grupos.find(x=>x.clave==clave);
+  if(g&&g.filas===null){try{await recargarGrupo(clave)}catch(e){toast(e.message);return}}
+  recargarGrupo()})}
+/* ---------- Registro ---------- */
+function montarRegistro(){if(REG.montado)return;REG.montado=true;
+ $('#vistaRegistro').innerHTML=periodoHtml('reg')+`
+ <div class="kpis reg" id="regKpis"></div>
+ <div class="card"><div class="filters">
+  <label for="regEstado">Estado</label><select id="regEstado"><option value="">Todos</option>${ESTADOS.map(e=>`<option>${e}</option>`).join('')}</select>
+  <label for="regPri">Prioridad</label><select id="regPri"><option value="">Todas</option><option>Urgente</option><option>Rutina</option></select>
+  <label for="regArea">Área</label><select id="regArea"><option value="">Todas</option></select>
+  <label for="regMed">Médico</label><select id="regMed"><option value="">Todos</option></select>
+  <input class="buscar" id="regQ" type="search" placeholder="🔎 Buscar folio, paciente o NSS…" aria-label="Buscar en el registro">
+  <button class="btn sm sec" id="regLimpiar">Limpiar filtros</button>
+ </div></div>
+ <div id="regCharts"></div>
+ <div class="card"><div class="card-tit"><h2>Detalle del periodo</h2><span class="mut" id="regDetalleSub"></span></div><div id="regGrupos"></div></div>`;
+ wirePeriodo($('#vistaRegistro .periodo'),REG,()=>cargarRegistro());
+ ['regEstado','regPri','regArea','regMed'].forEach(id=>$('#'+id).onchange=()=>{
+  REG.estado=$('#regEstado').value;REG.prioridad=$('#regPri').value;
+  REG.area=$('#regArea').value;REG.medico=$('#regMed').value;cargarRegistro()});
+ $('#regQ').oninput=()=>{clearTimeout(window.dqr);window.dqr=setTimeout(()=>{REG.q=$('#regQ').value;cargarRegistro()},300)};
+ $('#regLimpiar').onclick=()=>{Object.assign(REG,{estado:'',prioridad:'',area:'',medico:'',q:''});
+  ['regEstado','regPri','regArea','regMed'].forEach(id=>$('#'+id).value='');$('#regQ').value='';cargarRegistro()}}
+function regParams(grupo){const p=new URLSearchParams({periodo:REG.periodo,fecha:REG.fecha||hoyISO(),
+ estado:REG.estado,prioridad:REG.prioridad,area:REG.area,medico:REG.medico,q:REG.q});
+ if(grupo)p.set('grupo',grupo);return p}
+async function cargarRegistro(silencioso){
+ montarRegistro();const seq=++REG.seq;
+ try{const [d,s]=await Promise.all([api('/registro?'+regParams()),
+   can('admin')?api('/registro/stats?'+regParams()):Promise.resolve(null)]);
+  if(seq!=REG.seq)return;
+  REG.datos=d;REG.stats=s;
+  if(!silencioso||!REG.abiertos.size)REG.abiertos=new Set(d.grupo_abierto?[d.grupo_abierto]:[]);
+  pintarPeriodo($('#vistaRegistro .periodo'),REG,d,'reg');
+  pintarRegKpis(d);pintarRegFiltros(d);pintarRegCharts(s,d);pintarRegGrupos();
+ }catch(e){if(!silencioso)toast('No se pudo cargar el registro: '+e.message)}}
+function pintarRegKpis(d){const r=d.resumen;
+ const meses=+d.desde.slice(0,4)==+hoyISO().slice(0,4)?+hoyISO().slice(5,7):12;
+ const prom=REG.periodo=='dia'?'órdenes de hoy':REG.periodo=='ano'
+  ?`promedio de ${(r.ordenes/meses).toFixed(1)} por mes`:`promedio de ${r.promedio_dia} por día`;
+ $('#regKpis').innerHTML=
+  kpiCard('Órdenes del periodo',r.ordenes,prom)+
+  kpiCard('Entregadas',r.entregadas,`<b>${r.pct_entregadas}%</b> del periodo`)+
+  kpiCard('Por entregar',r.por_entregar,r.hechas?`${r.hechas} hecha${r.hechas>1?'s':''}, lista${r.hechas>1?'s':''} para entregar`:'ninguna lista aún')+
+  kpiCard('Urgentes',r.urgentes,`${r.pct_urgentes}% del periodo`)+
+  kpiCard('Estudios solicitados',r.estudios,`${r.estudios_por_orden} por orden`)}
+function pintarRegFiltros(d){
+ const llena=(id,vals,todos,actual)=>{const el=$('#'+id);
+  el.innerHTML=`<option value="">${todos}</option>`+vals.map(v=>`<option ${v==actual?'selected':''}>${esc(v)}</option>`).join('');
+  el.value=actual};
+ llena('regArea',d.filtros.areas,'Todas',REG.area);
+ llena('regMed',d.filtros.medicos,'Todos',REG.medico)}
+function filaRegistro(f){const resumen=f.analisis.slice(0,3).join(' · ')+(f.analisis.length>3?` +${f.analisis.length-3}`:'');
+ return `<div class="fila" data-folio="${esc(f.folio)}" title="Ver orden ${esc(f.folio)}">
+  <span class="hora">${f.hora}</span>
+  <div class="who"><span class="av2" style="background:${avColor(f.paciente)}">${esc(iniciales(f.paciente))}</span>
+   <div class="pac"><b>${esc(f.paciente)}</b><small>${esc(f.edad)}${f.edad&&f.sexo?' · ':''}${esc(f.sexo||'')}</small></div></div>
+  <span class="folio">${esc(f.folio)}${f.estado=='Entregada'?' 🔒':''}</span>
+  <div class="ana"><b>${esc(resumen)}</b><small>${esc(f.areas.join(' · '))}</small></div>
+  <div class="med">${esc(f.medico)}${f.servicio?`<small>${esc(f.servicio)}</small>`:''}</div>
+  <span><span class="tag ${f.prioridad=='Urgente'?'p-urgente':'p-rutina'}">${f.prioridad}</span></span>
+  <div class="est"><span class="st"><i class="${EDOT2[f.estado]||'d-pendiente'}"></i>${f.estado}</span>
+   <small>${f.estado=='Entregada'&&f.entregada_hora?'Entregada '+f.entregada_hora:f.progreso[0]+'/'+f.progreso[1]+' resueltas'}</small></div></div>`}
+function pintarRegGrupos(){const d=REG.datos;if(!d)return;
+ const unidad={dia:'turnos',semana:'días',mes:'semanas',ano:'meses'}[REG.periodo];
+ $('#regDetalleSub').textContent=`${d.resumen.ordenes} órdenes · ${d.grupos.length} ${unidad} con registro · del más reciente al más antiguo`;
+ $('#regGrupos').innerHTML=d.grupos.length?d.grupos.map(g=>{
+  const sub=`${g.ordenes} ${g.ordenes==1?'orden':'órdenes'} · ${g.entregadas} entregada${g.entregadas==1?'':'s'}${g.urgentes?` · <span class="urg">${g.urgentes} urgente${g.urgentes==1?'':'s'}</span>`:''} · ${g.estudios} estudio${g.estudios==1?'':'s'}`;
+  const filas=(g.filas||[]).map(filaRegistro).join('')+truncadoHtml(g);
+  return grupoHtml(REG,g,sub,filas,REG.periodo=='semana')}).join('')
+  :'<p class="empty">Sin órdenes en este periodo con estos filtros.</p>';
+ wireGrupos($('#regGrupos'),REG,async clave=>{
+  if(clave){const d2=await api('/registro?'+regParams(clave));
+   const g2=d2.grupos.find(x=>x.clave==clave),g=REG.datos.grupos.find(x=>x.clave==clave);
+   if(g&&g2){g.filas=g2.filas;g.truncado=g2.truncado}}
+  pintarRegGrupos()});
+ document.querySelectorAll('#regGrupos .fila').forEach(el=>el.onclick=()=>abrirOrdenFolio(el.dataset.folio))}
+function hbarHtml(items,teal){const max=Math.max(1,...items.map(i=>i.valor));
+ return items.length?items.map(i=>`<div class="hbar ${teal?'teal':''}"><span class="nom">${esc(i.nombre)}</span>
+  <span class="val">${i.valor} <small>· ${i.pct}%</small></span>
+  <div class="track"><div style="width:${Math.round(100*i.valor/max)}%"></div></div></div>`).join('')
+  :'<p class="empty">Sin datos en el periodo.</p>'}
+function pintarRegCharts(s,d){const cont=$('#regCharts');
+ if(!s){cont.innerHTML='';return}
+ const max=Math.max(1,...s.barras.map(b=>b.total)),muchas=s.barras.length>12;
+ const lineas=[0,.25,.5,.75,1].map(fr=>`<div class="gridline" style="bottom:${fr*150}px"><span>${Math.round(max*fr)}</span></div>`).join('');
+ const cols=s.barras.map(b=>{const h=b.total?Math.max(3,Math.round(150*b.total/max)):0;
+  const seg=(n,cl)=>n?`<div class="${cl}" style="height:${100*n/b.total}%"></div>`:'';
+  return `<div class="col ${b.futuro?'futuro':''}"><span class="tot">${b.futuro&&!b.total?'·':b.total}</span>
+   <div class="pila" style="height:${h}px">${seg(b.entregadas,'seg-e')}${seg(b.por_entregar,'seg-p')}${seg(b.canceladas,'seg-c')}</div></div>`}).join('');
+ const eje=s.barras.map((b,i)=>`<div class="${b.es_actual?'eshoy':''}">${muchas&&i%3?'<b style="visibility:hidden">00</b>':`<b>${esc(b.etiqueta)}</b>`}${b.sub?'<br>'+esc(b.sub):''}</div>`).join('');
+ const C=2*Math.PI*62;let off=0;
+ const arcos=s.por_estado.map(e=>{const len=C*e.pct/100;
+  const arc=`<circle cx="74" cy="74" r="62" fill="none" stroke="${ECOLOR[e.estado]}" stroke-width="19" stroke-dasharray="${len} ${C-len}" stroke-dashoffset="${-off}"><title>${e.estado}: ${e.ordenes}</title></circle>`;
+  off+=len;return arc}).join('');
+ cont.innerHTML=`<div class="grid2">
+ <div class="card"><div class="card-tit"><h2>${esc(s.barras_titulo)}</h2><span class="mut">entregadas vs. por entregar</span></div>
+  <div class="chart"><div class="barras ${muchas?'muchas':''}">${lineas}${cols}</div>
+  <div class="eje ${muchas?'muchas':''}">${eje}</div></div>
+  <div class="leyenda"><span><i style="background:var(--teal)"></i>Entregadas</span>
+  <span><i style="background:var(--acc2)"></i>Por entregar</span>
+  <span><i style="background:var(--red-solid)"></i>Canceladas</span></div></div>
+ <div class="card"><div class="card-tit"><h2>Análisis más solicitados</h2><span class="mut">estudios en el periodo</span></div>
+  <div style="padding:4px 0 12px">${hbarHtml(s.top_analisis.map(a=>({nombre:a.nombre,valor:a.estudios,pct:a.pct})))}</div></div></div>
+ <div class="grid3">
+ <div class="card"><div class="card-tit"><h2>Por área</h2><span class="mut">estudios</span></div>
+  <div style="padding:4px 0 12px">${hbarHtml(s.por_area.map(a=>({nombre:a.area,valor:a.estudios,pct:a.pct})),true)}</div></div>
+ <div class="card"><div class="card-tit"><h2>Por estado</h2><span class="mut">al cierre del periodo</span></div>
+  <div class="donut-wrap"><div class="donut"><svg width="148" height="148" viewBox="0 0 148 148">${arcos}</svg>
+  <div class="centro"><b>${d.resumen.ordenes}</b><span>órdenes</span></div></div>
+  <div class="dley">${s.por_estado.map(e=>`<div><i style="background:${ECOLOR[e.estado]}"></i>${e.estado}<b>${e.ordenes}</b><small>${e.pct}%</small></div>`).join('')||'<span class="mut">Sin órdenes.</span>'}</div></div></div>
+ <div class="card"><div class="card-tit"><h2>Por servicio solicitante</h2><span class="mut">órdenes</span></div>
+  <div style="padding:4px 0 12px">${hbarHtml(s.por_servicio.map(a=>({nombre:a.servicio,valor:a.ordenes,pct:a.pct})))}</div></div></div>`}
+$('#btnExportar').onclick=async()=>{try{const a=document.createElement('a');
+ a.href=URL.createObjectURL(await blob('/api/registro/exportar?'+regParams()));
+ a.download=`registro-${REG.periodo}-${REG.fecha||hoyISO()}.csv`;a.click();
+ toast('Periodo exportado en CSV',1)}catch(e){toast(e.message)}};
+/* ---------- Bitácora ---------- */
+function montarBitacora(){if(BIT.montado)return;BIT.montado=true;
+ $('#vistaBitacora').innerHTML=periodoHtml('bit')+`
+ <div class="kpis reg" id="bitKpis"></div>
+ <div class="card"><div class="filters">
+  <label for="bitUsuario">Usuario</label><select id="bitUsuario"><option value="">Todos</option></select>
+  <label for="bitAccion">Acción</label><select id="bitAccion"><option value="">Todas</option></select>
+  <input class="buscar" id="bitQ" type="search" placeholder="🔎 Buscar folio, usuario, acción o motivo…" aria-label="Buscar en la bitácora">
+  <button class="btn sm sec" id="bitLimpiar">Limpiar filtros</button>
+ </div></div>
+ <div class="card"><div class="card-tit"><h2>Eventos del periodo</h2><span class="mut" id="bitDetalleSub"></span></div><div id="bitGrupos"></div></div>`;
+ wirePeriodo($('#vistaBitacora .periodo'),BIT,()=>cargarBitacora());
+ ['bitUsuario','bitAccion'].forEach(id=>$('#'+id).onchange=()=>{
+  BIT.usuario=$('#bitUsuario').value;BIT.accion=$('#bitAccion').value;cargarBitacora()});
+ $('#bitQ').oninput=()=>{clearTimeout(window.dqb);window.dqb=setTimeout(()=>{BIT.q=$('#bitQ').value;cargarBitacora()},300)};
+ $('#bitLimpiar').onclick=()=>{Object.assign(BIT,{usuario:'',accion:'',q:''});
+  $('#bitUsuario').value='';$('#bitAccion').value='';$('#bitQ').value='';cargarBitacora()}}
+function bitParams(grupo){const p=new URLSearchParams({periodo:BIT.periodo,fecha:BIT.fecha||hoyISO(),
+ usuario:BIT.usuario,accion:BIT.accion,q:BIT.q});
+ if(grupo)p.set('grupo',grupo);return p}
+async function cargarBitacora(silencioso){
+ montarBitacora();const seq=++BIT.seq;
+ try{const d=await api('/auditoria?'+bitParams());
+  if(seq!=BIT.seq)return;
+  BIT.datos=d;
+  if(!silencioso||!BIT.abiertos.size)BIT.abiertos=new Set(d.grupo_abierto?[d.grupo_abierto]:[]);
+  pintarPeriodo($('#vistaBitacora .periodo'),BIT,d,'bit');
+  const r=d.resumen;
+  $('#bitKpis').innerHTML=
+   kpiCard('Eventos del periodo',r.eventos,'registro completo, sin borrado')+
+   kpiCard('Órdenes creadas',r.creadas,'altas en el periodo')+
+   kpiCard('Capturas',r.capturas,'resultados y no realizados')+
+   kpiCard('Entregas',r.entregas,'órdenes entregadas')+
+   kpiCard('Cancelaciones y correcciones',r.cancelaciones+r.correcciones,
+     `${r.cancelaciones} cancelaciones · ${r.correcciones} correcciones`);
+  const llena=(id,opciones,actual)=>{const el=$('#'+id);
+   el.innerHTML=opciones;el.value=actual};
+  llena('bitUsuario','<option value="">Todos</option>'+d.filtros.usuarios.map(u=>`<option ${u==BIT.usuario?'selected':''}>${esc(u)}</option>`).join(''),BIT.usuario);
+  llena('bitAccion','<option value="">Todas</option>'+d.filtros.acciones.map(a=>`<option value="${esc(a.accion)}" ${a.accion==BIT.accion?'selected':''}>${esc(a.accion)} (${a.eventos})</option>`).join(''),BIT.accion);
+  pintarBitGrupos();
+ }catch(e){if(!silencioso)toast('No se pudo cargar la bitácora: '+e.message)}}
+function accionClase(a){
+ if(a=='Orden creada')return 'ac-creada';
+ if(a=='Orden entregada')return 'ac-entrega';
+ if(a=='Orden cancelada'||a=='Orden eliminada')return 'ac-cancela';
+ if(a=='Resultado capturado'||a=='Análisis no realizado'||a=='Resultados HL7 recibidos')return 'ac-captura';
+ if(a.includes('corrección')||a.includes('Solicitante'))return 'ac-correccion';
+ if(a=='Alerta crítica acusada')return 'ac-acuse';
+ if(a.startsWith('Login'))return 'ac-login';
+ return 'ac-otra'}
+function filaBitacora(f){return `<div class="fila bit" ${f.folio?`data-folio="${esc(f.folio)}" title="Ver orden ${esc(f.folio)}"`:''}>
+ <span class="hora">${f.hora}</span><span class="usr">${esc(f.usuario)}</span>
+ <span><span class="tag ${accionClase(f.accion)}">${esc(f.accion)}</span></span>
+ <span class="folio">${esc(f.folio||'—')}</span>
+ <span class="det">${esc(f.detalle||'')}</span></div>`}
+function pintarBitGrupos(){const d=BIT.datos;if(!d)return;
+ $('#bitDetalleSub').textContent=`${d.resumen.eventos} eventos · del más reciente al más antiguo · conservación indefinida`;
+ $('#bitGrupos').innerHTML=d.grupos.length?d.grupos.map(g=>{
+  const filas=(g.filas||[]).map(filaBitacora).join('')+truncadoHtml(g);
+  return grupoHtml(BIT,g,`${g.eventos} evento${g.eventos==1?'':'s'}`,filas,BIT.periodo=='semana')}).join('')
+  :'<p class="empty">Sin eventos en este periodo con estos filtros.</p>';
+ wireGrupos($('#bitGrupos'),BIT,async clave=>{
+  if(clave){const d2=await api('/auditoria?'+bitParams(clave));
+   const g2=d2.grupos.find(x=>x.clave==clave),g=BIT.datos.grupos.find(x=>x.clave==clave);
+   if(g&&g2){g.filas=g2.filas;g.truncado=g2.truncado}}
+  pintarBitGrupos()});
+ document.querySelectorAll('#bitGrupos .fila[data-folio]').forEach(el=>el.onclick=()=>abrirOrdenFolio(el.dataset.folio))}
