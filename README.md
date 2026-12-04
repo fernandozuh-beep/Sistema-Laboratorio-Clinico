@@ -17,7 +17,8 @@ Sistema web para gestionar las órdenes de un laboratorio clínico hospitalario:
 - **Resultados con banderas clínicas:** cada parámetro se evalúa contra su rango de referencia y sus valores críticos (delta-check incluido contra resultados previos del paciente, con gráfica de tendencia).
 - **Alertas críticas en tiempo real:** cuando un analizador o una captura produce un valor crítico, una notificación WebSocket avisa al instante y el resultado queda resaltado en la orden y en el PDF.
 - **Interoperabilidad:** recepción de resultados desde analizadores por **HL7 v2** (ORU^R01), exportación de resultados en **FHIR R4** y reporte imprimible en **PDF**.
-- **Roles y bitácora:** usuarios con rol administrador, médico, químico o recepción (el médico ve su especialidad en la barra superior), bloqueo tras intentos fallidos de acceso y bitácora de auditoría de cada acción.
+- **Registro por periodo:** historial de órdenes y análisis organizado por día, semana, mes o año, agrupado con subtotales y filtros (estado, prioridad, área, médico, búsqueda). El administrador ve además el panel de actividad completo (gráficas de órdenes por periodo, análisis más solicitados, por área, estado y servicio) y puede exportar el periodo a CSV; los demás roles ven el registro agrupado sin gráficas.
+- **Roles y bitácora:** usuarios con rol administrador, médico, químico o recepción (el médico ve su especialidad en la barra superior), bloqueo tras intentos fallidos de acceso y bitácora de auditoría de cada acción, organizada por periodo con filtros y motivos visibles (cancelaciones, análisis no realizados, correcciones); la bitácora es solo del administrador y se conserva indefinidamente.
 - **Interfaz cuidada:** modo oscuro, diseño adaptable a pantallas chicas y estilos de impresión para el reporte en papel.
 
 ## Stack

@@ -7,7 +7,7 @@ from pydantic import BaseModel, Field
 from sqlalchemy import func, text
 import models as m, security as sec, logic, catalogo as cat
 from models import get_db
-import extras
+import extras, registro
 
 app = FastAPI(title="MonOCAC — Sistema de Laboratorio Clínico")
 
@@ -569,11 +569,7 @@ def stats(db=Depends(get_db), u=Depends(sec.user)):
     return {"estados": est, "criticas": crit, "total": len(ordenes), "hoy": hoy}
 
 
-@app.get("/api/auditoria")
-def auditoria(db=Depends(get_db), u=Depends(sec.roles("admin"))):
-    r = db.query(m.Auditoria).order_by(m.Auditoria.id.desc()).limit(200).all()
-    return [{"fecha": a.fecha.isoformat(), "usuario": a.usuario, "accion": a.accion, "folio": a.folio}
-            for a in r]
+# La bitácora organizada por periodo vive en registro.py (GET /api/auditoria, solo admin).
 
 
 # ---------- Migración ligera al arrancar (PostgreSQL en producción, SQLite en local) ----------
@@ -784,4 +780,5 @@ migrar()
 seed()
 
 app.include_router(extras.router)
+app.include_router(registro.router)
 app.mount("/", StaticFiles(directory=os.path.join(os.path.dirname(__file__), "static"), html=True), name="web")

@@ -3,7 +3,7 @@
 <title>MonOCAC · Laboratorio Clínico</title>
 <script>try{document.documentElement.dataset.theme=localStorage.getItem('ocac-theme')||'light'}catch(e){document.documentElement.dataset.theme='light'}</script>
 <link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="/styles.css?v=20261204-hoy"></head><body>
+<link rel="stylesheet" href="/styles.css?v=20261204-registro"></head><body>
 <div id="toasts"></div>
 <section id="login"><div class="login-split">
 <div class="lg-left">
@@ -31,19 +31,22 @@
 <nav id="side" aria-label="Navegación principal">
   <div class="logobox"><span class="lg-fb"><span style="font-size:22px">🧪</span>LOGO</span><img src="/logo.png" alt="Logo" onerror="this.remove()"></div>
   <button class="nav-it on" id="navOrd"><span class="ic">▦</span>Órdenes</button>
+  <button class="nav-it" id="navReg"><span class="ic">🗓️</span>Registro</button>
   <button class="nav-it" id="usrBtn" hidden><span class="ic">👤</span>Usuarios</button>
   <button class="nav-it" id="audBtn" hidden><span class="ic">📋</span>Bitácora</button>
   <div class="side-bot"><button class="icon-btn" id="themeBtn" title="Cambiar tema claro / oscuro" aria-label="Cambiar tema">🌙</button><button class="nav-it" id="out"><span class="ic">🚪</span>Salir</button></div>
 </nav>
 <div class="wrap">
 <div class="top">
-  <div><h1>Órdenes de laboratorio</h1><p id="fechaLine">Hospital General</p></div>
+  <div><h1 id="tituloVista">Órdenes de laboratorio</h1><p id="fechaLine">Hospital General</p></div>
   <div class="live off" id="liveInd"><span class="dot"></span><span id="liveTxt">Sin conexión</span></div>
   <div class="sp"></div>
   <input class="search" id="q" type="search" placeholder="🔎 Buscar folio, paciente, NSS, médico o análisis…" aria-label="Buscar">
+  <button class="btn sec" id="btnExportar" hidden>⬇ Exportar periodo</button>
   <div class="rolchip"><button class="who-btn" id="perfilBtn" title="Ver mi perfil" aria-haspopup="dialog"><b id="whoName"></b><span id="whoRol"></span></button></div>
   <button class="btn-new" id="nuevo">＋ Nueva orden</button>
 </div>
+<div id="vistaOrdenes">
 <div class="kpis" id="kpis"></div>
 <div class="card">
   <div class="filters"><label for="fPri">Prioridad</label><select id="fPri"><option value="">Todas</option><option value="Urgente">Urgente</option><option value="Rutina">Rutina</option></select><label for="fArea">Área</label><select id="fArea"><option value="">Todas</option></select><label for="fDia">Día</label><input type="date" id="fDia"><button class="btn sm sec" id="fHoy" aria-pressed="false" title="Solo órdenes de hoy">Hoy</button><label for="fHechas">Mostrar</label><select id="fHechas"><option value="">Vista principal</option><option value="no_hechas">No hechas</option><option value="hechas">Hechas y entregadas</option><option value="canceladas">Canceladas</option></select><button class="btn sm sec" id="limpiar">Limpiar filtros</button></div>
@@ -51,6 +54,9 @@
   <div class="tw"><table><thead><tr><th>Paciente</th><th>Folio</th><th>Análisis</th><th>Prioridad</th><th>Estado</th><th>Recibida</th><th></th></tr></thead><tbody id="tb"></tbody></table></div>
   <div class="pgbar"><button class="btn sm sec" id="pgPrev">← Anterior</button><span class="mut" id="pgInfo" aria-live="polite"></span><button class="btn sm sec" id="pgNext">Siguiente →</button></div>
 </div>
+</div>
+<div id="vistaRegistro" hidden></div>
+<div id="vistaBitacora" hidden></div>
 </div></div></div>
 <dialog id="dlg"></dialog>
-<script src="/app.js?v=20261204-hoy"></script></body></html>
+<script src="/app.js?v=20261204-registro"></script></body></html>
