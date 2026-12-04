@@ -234,9 +234,6 @@ dialog.ancho{width:min(860px,96vw);max-height:92vh;overflow-y:auto}
 .col{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%;position:relative;z-index:1;min-width:0}
 .col .tot{font-weight:800;font-size:14px;margin-bottom:5px}
 .col .pila{width:min(46px,80%);display:flex;flex-direction:column-reverse;border-radius:7px 7px 0 0;overflow:hidden}
-.col .seg-e{background:var(--teal)}
-.col .seg-p{background:var(--acc2)}
-.col .seg-c{background:var(--red-solid)}
 .col.futuro .tot{color:var(--mut);font-weight:600}
 .eje{display:flex;gap:14px;padding:8px 6px 2px 34px;border-top:1px solid var(--line)}
 .eje.muchas{gap:4px}

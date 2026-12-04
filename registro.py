@@ -293,18 +293,13 @@ def registro_stats(periodo: str = Query("semana", pattern="^(dia|semana|mes|ano)
             clave = f"{loc.hour:02d}"
         else:
             clave = clave_grupo(periodo, o.folio_fecha or loc.date(), loc.hour)
-        c = conteo.setdefault(clave, {"entregadas": 0, "por_entregar": 0, "canceladas": 0})
-        if o.estado_final == "Entregada":
-            c["entregadas"] += 1
-        elif o.estado_final == "Cancelada":
-            c["canceladas"] += 1
-        else:
-            c["por_entregar"] += 1
+        c = conteo.setdefault(clave, {e: 0 for e in logic.ESTADOS})
+        c[logic.estado_orden(o)] += 1
     barras = []
     for clave, etiqueta, sub, actual, futuro in _slots_barras(periodo, desde, hasta):
-        c = conteo.get(clave, {"entregadas": 0, "por_entregar": 0, "canceladas": 0})
+        c = conteo.get(clave, {e: 0 for e in logic.ESTADOS})
         barras.append({"etiqueta": etiqueta, "sub": sub, "es_actual": actual, "futuro": futuro,
-                       **c, "total": sum(c.values())})
+                       "estados": c, "total": sum(c.values())})
     estudios = [e for o in ordenes for e in estudios_de(o)]
     total_est = len(estudios) or 1
     top = Counter(n for n, _ in estudios).most_common(5)
