@@ -14,7 +14,7 @@
   <p class="lead">Órdenes, resultados y alertas críticas del laboratorio en un solo lugar, en tiempo real.</p>
   <div class="feats">
     <div class="feat"><span class="ic">🚨</span><div><b>Alertas críticas al instante</b><span>Los valores fuera de rango se notifican en cuanto el analizador los reporta.</span></div></div>
-    <div class="feat"><span class="ic">🔬</span><div><b>Flujo por estados</b><span>Recepción, proceso, validación y entrega con trazabilidad completa.</span></div></div>
+    <div class="feat"><span class="ic">🔬</span><div><b>Flujo por estados</b><span>Pendiente, en proceso, hecha y entregada, con trazabilidad completa.</span></div></div>
     <div class="feat"><span class="ic">📄</span><div><b>Reportes PDF y FHIR</b><span>Resultados listos para el expediente y para interoperar con otros sistemas.</span></div></div>
   </div>
   <div class="lfoot">Hospital General · Sistema interno de laboratorio</div>
@@ -39,14 +39,15 @@
 <div class="top">
   <div><h1>Órdenes de laboratorio</h1><p id="fechaLine">Hospital General</p></div>
   <div class="sp"></div>
-  <input class="search" id="q" type="search" placeholder="🔎 Buscar folio o paciente…" aria-label="Buscar">
+  <input class="search" id="q" type="search" placeholder="🔎 Buscar folio, paciente, NSS, médico o análisis…" aria-label="Buscar">
   <div class="rolchip"><button class="who-btn" id="perfilBtn" title="Ver mi perfil" aria-haspopup="dialog"><b id="whoName"></b><span id="whoRol"></span></button></div>
   <button class="btn-new" id="nuevo">＋ Nueva orden</button>
 </div>
 <div class="kpis" id="kpis"></div>
 <div class="cols">
 <div class="card">
-  <div class="filters"><label for="fPri">Prioridad</label><select id="fPri"><option value="">Todas</option><option value="1">1 · Crítica</option><option value="2">2 · Urgente</option><option value="3">3 · Rutina</option></select><label for="fArea">Área</label><select id="fArea"><option value="">Todas</option></select></div>
+  <div class="filters"><label for="fPri">Prioridad</label><select id="fPri"><option value="">Todas</option><option value="Urgente">Urgente</option><option value="Rutina">Rutina</option></select><label for="fArea">Área</label><select id="fArea"><option value="">Todas</option></select><label for="fDia">Día</label><input type="date" id="fDia"><label for="fHechas">Mostrar</label><select id="fHechas"><option value="">Vista principal</option><option value="no_hechas">No hechas</option><option value="hechas">Hechas y entregadas</option><option value="canceladas">Canceladas</option></select><button class="btn sm sec" id="limpiar">Limpiar filtros</button></div>
+  <p class="contador" id="contador" aria-live="polite"></p>
   <div class="tw"><table><thead><tr><th>Paciente</th><th>Folio</th><th>Análisis</th><th>Prioridad</th><th>Estado</th><th>Recibida</th><th></th></tr></thead><tbody id="tb"></tbody></table></div>
   <div class="pgbar"><button class="btn sm sec" id="pgPrev">← Anterior</button><span class="mut" id="pgInfo" aria-live="polite"></span><button class="btn sm sec" id="pgNext">Siguiente →</button></div>
 </div>

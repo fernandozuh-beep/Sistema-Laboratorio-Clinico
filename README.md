@@ -1,6 +1,6 @@
 # MonOCAC — Sistema de Laboratorio Clínico
 
-Sistema web para gestionar las órdenes de un laboratorio clínico: clasifica, ordena y prioriza las solicitudes de análisis para el personal químico-farmacéutico, con alertas en tiempo real cuando un resultado sale crítico.
+Sistema web para gestionar las órdenes de un laboratorio clínico hospitalario: el médico solicita análisis según síntomas y diagnóstico presuntivo (con sugerencias automáticas), el laboratorio captura resultados por línea y las alertas críticas avisan en tiempo real.
 
 **Demo en vivo:** https://sistema-laboratorio-clinico.vercel.app
 
@@ -12,7 +12,8 @@ Sistema web para gestionar las órdenes de un laboratorio clínico: clasifica, o
 
 ## Qué hace
 
-- **Órdenes por estados y prioridades:** flujo Recepcionado → Procesando → Validación → Entregado, con prioridades Crítica / Urgente / Rutina y tiempo de espera visible por orden.
+- **Órdenes multilínea por estados y prioridades:** cada orden lleva varios análisis (paquetes y elementos) y su estado se calcula desde las líneas: Pendiente → En proceso → Hecha → Entregada (o Cancelada), con prioridades Urgente / Rutina y folio diario automático `DDMMAAAA-NNNNN`.
+- **Catálogo hospitalario y rangos por sexo/edad:** BHC completa, químicas, perfiles, gasometría arterial, EGO de 23 elementos, cultivos, paneles y paquetes de un clic (Prequirúrgico, Sepsis, Dolor torácico…), con rangos de referencia y valores críticos según sexo y edad exacta, analitos calculados con cascada «No calculada», líneas «no realizada» con motivo obligatorio y órdenes de corrección sobre órdenes entregadas.
 - **Resultados con banderas clínicas:** cada parámetro se evalúa contra su rango de referencia y sus valores críticos (delta-check incluido contra resultados previos del paciente, con gráfica de tendencia).
 - **Alertas críticas en tiempo real:** cuando un analizador o una captura produce un valor crítico, el panel de alertas y las notificaciones WebSocket avisan al instante.
 - **Interoperabilidad:** recepción de resultados desde analizadores por **HL7 v2** (ORU^R01), exportación de resultados en **FHIR R4** y reporte imprimible en **PDF**.
@@ -53,7 +54,8 @@ Abre http://127.0.0.1:8000 — si la base de datos está vacía, el sistema siem
 |---|---|
 | `main.py` | API de órdenes, autenticación, estados, estadísticas y WebSocket de alertas. |
 | `extras.py` | HL7 de analizadores, exportación FHIR, reporte PDF, delta-check e historial, gestión de usuarios. |
-| `logic.py` | Catálogo de análisis con rangos de referencia y valores críticos. |
-| `models.py` | Modelos de datos (usuarios, pacientes, órdenes, auditoría). |
+| `catalogo.py` | Catálogo hospitalario: analitos, paquetes, rangos por sexo/edad, fórmulas y reglas de sugerencia por diagnóstico. |
+| `logic.py` | Evaluación de banderas, estados calculados desde las líneas, folio diario y motor de sugerencias. |
+| `models.py` | Modelos de datos (usuarios, pacientes, órdenes, líneas, rangos versionados, auditoría). |
 | `security.py` | Hash de contraseñas y tokens de sesión. |
 | `static/` | La página del sistema: `index.html`, `styles.css` y `app.js`. |

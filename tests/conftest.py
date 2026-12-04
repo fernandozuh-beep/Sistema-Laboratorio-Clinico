@@ -47,9 +47,24 @@ def recepcion(client):
 
 
 def orden_por_folio(client, headers, folio):
-    r = client.get("/api/ordenes", headers=headers)
+    r = client.get("/api/ordenes", params={"q": folio}, headers=headers)
     assert r.status_code == 200
-    for o in r.json():
+    for o in r.json()["ordenes"]:
         if o["folio"] == folio:
             return o
     raise AssertionError(f"folio no encontrado: {folio}")
+
+
+def buscar(client, headers, q):
+    r = client.get("/api/ordenes", params={"q": q}, headers=headers)
+    assert r.status_code == 200
+    return r.json()["ordenes"]
+
+
+def orden_demo(client, headers, paciente, grupo, estado=None):
+    """Localiza una orden de la semilla demo por paciente y grupo de análisis
+    (los folios ahora son por fecha, así que no se buscan por folio fijo)."""
+    for o in buscar(client, headers, paciente):
+        if grupo in o["analisis_resumen"] and (estado is None or o["estado"] == estado):
+            return o
+    raise AssertionError(f"orden demo no encontrada: {paciente} / {grupo} / {estado}")
